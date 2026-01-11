@@ -1,0 +1,100 @@
+# Cliente: Monitoreo de Zapatillas
+client:
+  name: "Cliente Zapatos Premium"
+  contact: "cliente@zapatos.com"
+  active: true
+
+scraping:
+  schedule:
+    frequency: "daily" # daily, weekly, hourly
+    time: "08:00"
+    timezone: "America/Argentina/Buenos_Aires"
+
+  targets:
+    - site: "mercadolibre"
+      urls:
+        - "https://listado.mercadolibre.com.ar/zapatos-hombre"
+        - "https://listado.mercadolibre.com.ar/zapatillas-running"
+      max_products: 100
+      filters:
+        brands: ["Nike", "Adidas", "Puma", "Reebok"]
+        min_price: 10000
+        max_price: 200000
+        categories: ["zapatos", "zapatillas"]
+
+    - site: "custom_competitor"
+      urls:
+        - "https://ejemplo-competidor.com/zapatillas"
+      max_products: 50
+      parser_version: "v1"
+
+  anti_bot:
+    use_proxy: false
+    rotate_user_agent: true
+    min_delay: 2
+    max_delay: 5
+    max_retries: 3
+
+  caching:
+    enabled: true
+    ttl: 1800
+
+processing:
+  normalization:
+    currency: "ARS"
+    price_precision: 2
+    remove_duplicates: true
+    fuzzy_matching: true
+    fuzzy_threshold: 85
+
+  validation:
+    required_fields: ["producto", "precio", "link"]
+    price_range: [1000, 500000]
+
+storage:
+  database:
+    enabled: true
+    keep_history: true
+    retention_days: 90
+
+  exports:
+    - type: "google_sheets"
+      sheet_name: "Zapatillas Tracking"
+      share_with: ["cliente@zapatos.com"]
+
+    - type: "excel"
+      filename_template: "zapatillas_{date}.xlsx"
+      include_charts: true
+
+    - type: "csv"
+      filename_template: "zapatillas_{date}.csv"
+
+notifications:
+  email:
+    enabled: true
+    recipients: ["cliente@zapatos.com", "analista@zapatos.com"]
+    send_on: ["success", "error"]
+    include_summary: true
+    include_top_products: 10
+
+  webhooks:
+    - url: "https://hooks.slack.com/services/XXX"
+      on_success: true
+      on_error: true
+
+kpis:
+  track_metrics:
+    - "price_average"
+    - "price_min"
+    - "price_max"
+    - "product_count"
+    - "new_products"
+    - "price_changes"
+
+  alerts:
+    - type: "price_drop"
+      threshold: 15 # porcentaje
+      notify: true
+
+    - type: "new_product"
+      notify: true
